@@ -1,0 +1,61 @@
+{
+  "name": "face-flip",
+  "version": "1.2.0",
+  "author": "Jeff Greco",
+  "private": true,
+  "keywords": [
+    "pebble-app"
+  ],
+  "dependencies": {},
+  "pebble": {
+    "uuid": "13b2b040-36b0-4cbb-b06d-810a4282f012",
+    "displayName": "Face Flip",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "messageKeys": [
+      "Direction",
+      "Status",
+      "Ready",
+      "Browse",
+      "Toggle",
+      "Entry",
+      "Included"
+    ],
+    "configPage": "settings.html",
+    "usesPermissions": [
+      {
+        "name": "ReadApps",
+        "reason": "List watchfaces for your rotation.",
+        "required": true
+      },
+      {
+        "name": "LaunchApps",
+        "reason": "Open your previous or next watchface.",
+        "required": true
+      },
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "appstore-api.repebble.com",
+            "assets.repebble.com"
+          ]
+        },
+        "reason": "Look up watchface IDs and load store thumbnails in the picker.",
+        "required": false
+      }
+    ],
+    "resources": {
+      "media": []
+    },
+    "capabilities": [
+      "configurable"
+    ]
+  }
+}

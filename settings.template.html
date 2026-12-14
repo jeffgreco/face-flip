@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Face Flip</title>
+<style>
+*{box-sizing:border-box}
+body{font:16px system-ui;background:#0d1819;color:#effaf8;margin:0 auto;padding:20px 16px 0;max-width:560px}
+h1{letter-spacing:-1px;margin:0;font-size:30px}p{line-height:1.45;color:#b4cdc8;margin:8px 0 16px}
+header,footer,section,article,label{display:flex;align-items:center;gap:8px}
+header,section{justify-content:space-between}
+output{color:#88efd3;font-weight:600}
+article{border-top:1px solid #304341;padding:13px 0}
+label{flex:1;min-width:0;gap:12px;cursor:pointer}
+span{font-weight:600;overflow-wrap:anywhere}
+img,i{border-radius:50%;width:68px;height:68px;flex:none;background:#263b3c;box-shadow:0 0 0 2px #475655}
+i img{width:100%;height:100%;box-shadow:none}
+i{display:grid;place-items:center;font:600 21px system-ui;color:#c4dbd6}
+input{accent-color:#88efd3;width:21px;height:21px;margin:0;flex:none}
+button{border:0;border-radius:10px;background:#243638;color:white;font:600 15px system-ui;min-width:40px;min-height:44px;padding:8px;cursor:pointer}
+button:disabled{opacity:.3}
+article button{font-size:20px}
+.show,section button{background:none;font-size:13px;color:#88efd3;padding:0;text-align:left;font-weight:500;min-height:34px;display:block}
+footer{position:sticky;bottom:0;padding:12px 0 max(12px,env(safe-area-inset-bottom));background:#0d1819}
+footer button{flex:1}
+#save{background:#88efd3;color:#102321}
+#note{font-size:14px;margin:0;padding:8px 0;position:sticky;top:0;background:#0d1819;color:#88efd3}
+@media(max-width:370px){article,label{gap:6px}img,i{width:50px;height:50px}button{min-width:34px}}
+</style>
+<header><h1>Rotation</h1><output></output></header>
+<p>Check faces to include them. Use the arrows to set the order. Show on watch switches faces immediately.</p>
+<section><button id="all" disabled>Select all</button><button id="none" disabled>Clear selection</button></section>
+<p id="note" role="status">Reading your watchfaces…</p>
+<main></main>
+<footer><button id="reset" disabled>Use locker order</button><button id="save" disabled>Save rotation</button></footer>
+<script>
+const images=/* images */{};
+/* thumbnail code */
+const $=s=>document.querySelector(s), main=$('main'), note=$('#note');
+const save=$('#save'), reset=$('#reset'), all=$('#all'), none=$('#none');
+const send=message=>Pebble.sendMessage('pkjs',message);
+let rows=[], checked=new Set(), saving=false;
+function count(){
+  $('output').textContent=checked.size+' of '+rows.length;
+  save.disabled=saving||!checked.size;
+  reset.disabled=all.disabled=none.disabled=saving||!rows.length;
+}
+function changed(){
+  count();
+  note.textContent=checked.size?'Unsaved changes':'Choose at least one face.';
+}
+async function preview(face){
+  note.textContent='Opening '+face.name+'…';
+  try{
+    const reply=await send({type:'preview',id:face.id});
+    note.textContent=reply.shown?'Opened '+face.name:reply.error||'Could not open face.';
+  }catch(e){note.textContent='Check your watch connection.'}
+}
+function render(){
+  main.textContent='';
+  rows.forEach((face,i)=>{
+    const row=document.createElement('article'), label=document.createElement('label'), input=document.createElement('input');
+    const picture=thumbs.attach(face);
+    input.type='checkbox'; input.checked=checked.has(face.id);
+    input.setAttribute('aria-label',face.name);
+    input.onchange=()=>{if(input.checked) checked.add(face.id); else checked.delete(face.id); changed()};
+    const details=document.createElement('div'), title=document.createElement('span'), show=document.createElement('button');
+    title.textContent=face.name;
+    show.className='show'; show.textContent='Show on watch';
+    show.onclick=e=>{e.preventDefault();preview(face)};
+    details.append(title,show);
+    label.append(input,picture,details); row.append(label);
+    for(const step of [-1,1]){
+      const b=document.createElement('button'), j=i+step;
+      b.textContent=step<0?'↑':'↓'; b.disabled=!rows[j];
+      b.setAttribute('aria-label','Move '+face.name+(step<0?' up':' down'));
+      b.onclick=()=>{[rows[i],rows[j]]=[rows[j],rows[i]];render();changed()};
+      row.append(b);
+    }
+    main.append(row);
+  });
+  count();
+}
+async function load(){
+  try{
+    const result=await send({type:'load'});
+    if(result.error){note.textContent=result.error;return}
+    checked=new Set(result.selected.map(f=>f.id));
+    rows=result.selected.concat(result.faces.filter(f=>!checked.has(f.id)));
+    render();
+    note.textContent=result.auto?'All faces in locker order.':'Custom rotation';
+  }catch(e){note.textContent='Could not read the locker. Check permissions and reopen.'}
+}
+async function store(order){
+  saving=true;count();main.inert=true;
+  try{
+    const result=await send({type:'save',order});
+    if(!result.saved) throw Error();
+    if(!order) await load();
+    else note.textContent='Rotation saved.';
+  }catch(e){note.textContent='Could not save. Try again.'}
+  finally{saving=false;main.inert=false;count()}
+}
+all.onclick=()=>{checked=new Set(rows.map(f=>f.id));render();changed()};
+none.onclick=()=>{checked.clear();render();changed()};
+save.onclick=()=>store(rows.filter(f=>checked.has(f.id)).map(f=>f.id));
+reset.onclick=()=>store(null);
+Pebble.addEventListener('ready',e=>{if(e.target==='pkjs')load()});
+</script></html>

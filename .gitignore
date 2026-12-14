@@ -1,0 +1,9 @@
+.DS_Store
+.lock-waf*
+/build/
+/node_modules/
+/settings.html
+/picker.png
+/*.pbw
+/previews.local.json
+/local-previews/
